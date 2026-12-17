@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phishing Spotter - a 10-message security quiz</title>
+<meta name="description" content="Ten real-world messages. Decide which are phishing and which are legitimate, and learn the exact tell in each one.">
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#2563eb; --bad:#b91c1c; --bad-bg:#fef2f2; --bad-line:#fecaca;
+    --good:#15803d; --good-bg:#f0fdf4; --good-line:#bbf7d0; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5; padding:28px 16px 44px;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+  header{margin-bottom:18px}
+  h1{font-size:23px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{margin:0;color:var(--muted);font-size:14.5px}
+  .progress{margin:18px 0 16px}
+  .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s ease}
+  .counts{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:7px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .channel{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);
+    font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .hdr{padding:14px 18px;border-bottom:1px solid var(--line)}
+  .row{display:flex;gap:10px;font-size:14px;margin:0 0 6px}
+  .row:last-child{margin-bottom:0}
+  .row b{color:var(--muted);font-weight:600;min-width:52px;font-size:13px;padding-top:1px}
+  .row span{word-break:break-word}
+  .subj{font-weight:650;font-size:15.5px;margin:2px 0 0}
+  .body{padding:18px;font-size:15px}
+  .body p{margin:0 0 12px}
+  .body p:last-child{margin-bottom:0}
+  .linkbox{display:inline-block;margin-top:14px;border:1px solid var(--line);background:#f8fafc;
+    border-radius:9px;padding:9px 13px;font-size:13.5px;color:var(--accent);word-break:break-all;max-width:100%}
+  .linkbox em{display:block;color:var(--muted);font-style:normal;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;margin-bottom:2px}
+  .att{display:flex;align-items:center;gap:10px;margin-top:14px;border:1px solid var(--line);
+    border-radius:9px;padding:9px 12px;font-size:13.5px;background:#fafafa;word-break:break-all}
+  .att svg{flex:none}
+  .sms{background:#e9edf2;padding:18px;border-radius:12px;margin:18px}
+  .bubble{background:#fff;border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:15px;max-width:92%;
+    box-shadow:0 1px 1px rgba(16,24,40,.06)}
+  .senderline{font-size:12.5px;color:var(--muted);margin:0 0 7px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 18px;border-top:1px solid var(--line)}
+  .btn{font:inherit;font-weight:650;font-size:15px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:#f9fafb}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.phish{border-color:var(--bad-line);color:var(--bad)}
+  .btn.phish:hover{background:var(--bad-bg)}
+  .btn.legit{border-color:var(--good-line);color:var(--good)}
+  .btn.legit:hover{background:var(--good-bg)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;width:100%}
+  .btn.primary:hover{background:#1d4ed8}
+  .feedback{padding:16px 18px;border-top:1px solid var(--line);background:#fafafa}
+  .feedback.good{background:var(--good-bg)}
+  .feedback.bad{background:var(--bad-bg)}
+  .fb-title{margin:0 0 4px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .feedback.good .fb-title{color:var(--good)}
+  .feedback.bad .fb-title{color:var(--bad)}
+  .fb-verdict{margin:0;font-size:14px;color:#374151}
+  .tells{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:12px 0 0}
+  .tells li{font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:#374151}
+  .exp{font-size:14.5px;margin:12px 0 0;color:#1f2937}
+  .result{padding:24px 18px 20px;text-align:center}
+  .score{font-size:46px;font-weight:750;letter-spacing:-.02em;line-height:1;margin:0}
+  .score small{font-size:20px;color:var(--muted);font-weight:600}
+  .verdict-label{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650;margin:0 0 8px}
+  .takeaway{font-size:15px;margin:12px auto 0;max-width:34em;color:#1f2937}
+  .missed{border-top:1px solid var(--line);padding:18px;text-align:left}
+  .missed h2{font-size:14px;margin:0 0 10px;letter-spacing:.02em}
+  .missed ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  .missed li{font-size:14px;border-left:3px solid var(--bad-line);padding-left:11px}
+  .missed li b{display:block;font-weight:650}
+  .missed li span{color:var(--muted)}
+  .allgood{padding:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);text-align:left}
+  .foot{font-size:12.5px;color:var(--muted);text-align:center;margin:26px 0 0;line-height:1.7}
+  .foot a{color:var(--muted)}
+  .hidden{display:none !important}
+  @media (max-width:430px){
+    body{padding:20px 12px 36px}
+    h1{font-size:20px}
+    .actions{grid-template-columns:1fr}
+    .row b{min-width:46px}
+    .body,.sms{padding:15px}
+  }
+  @media print{ body{background:#fff} .actions{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Phishing Spotter</h1>
+    <p class="sub">Ten messages that look like real ones. Decide: phishing or legitimate. You will get the exact tell after every answer.</p>
+  </header>
+
+  <div class="progress">
+    <div class="bar"><i id="bar"></i></div>
+    <div class="counts"><span id="counter">Message 1 of 10</span><span id="running">Score 0</span></div>
+  </div>
+
+  <main id="app" aria-live="polite"></main>
+
+  <p class="foot">
+    Built by Khaled Attallah &middot; <a href="https://github.com/khaledattallah">github.com/khaledattallah</a><br>
+    <!-- Edit this line: replace the sentence below with your own offer and contact address. -->
+    Want a version built around your own team's email and the attacks they actually receive? Get in touch.
+  </p>
+</div>
+<script>
+/* ---------------------------------------------------------------------------
+   The ten messages. Each item is one decision.
+   verdict: "phishing" or "legit"
+   tells:   the specific things that give it away (or, for a real message,
+            the things that make it trustworthy)
+   --------------------------------------------------------------------------- */
+const ITEMS = [
+  {
+    id: 1,
+    channel: "Email",
+    from: "IT Service Desk",
+    addr: "it-helpdesk@amity-dubai-support.com",
+    subject: "Action required: your mailbox is 98% full",
+    body: [
+      "Dear User,",
+      "Your university mailbox has reached 98% of its storage limit. To avoid losing incoming mail, re-validate your account within 24 hours.",
+      "Accounts that are not re-validated will be suspended automatically."
+    ],
+    link: { label: "Re-validate my mailbox", url: "http://mail.amity-dubai-support.com/login" },
+    verdict: "phishing",
+    tells: ["Display name is not the address", "Domain is not the university's", "24-hour deadline", "Generic greeting", "Login link inside an email"],
+    explanation: "The real service desk writes from @amityuniversity.ae, and it never asks you to re-validate a password through a link. Storage warnings that threaten suspension within hours exist to make you click before you check. The domain amity-dubai-support.com belongs to whoever sent this, not to the university, and a padlock in the address bar only means the page is encrypted, not that it is honest."
+  },
+  {
+    id: 2,
+    channel: "Email",
+    from: "GitHub",
+    addr: "noreply@github.com",
+    subject: "[GitHub] A new SSH key was added to your account",
+    body: [
+      "Hi khaledattallah,",
+      "A new SSH key was added to your account on 17 Dec 2026 at 21:31 (UTC).",
+      "If you did not add this key, review your security settings straight away."
+    ],
+    link: { label: "Review security settings", url: "https://github.com/settings/keys" },
+    verdict: "legit",
+    tells: ["Domain is exactly github.com", "Reports an event, asks for nothing", "Link goes to the real site", "Gives you a way to check"],
+    explanation: "A security notice is trustworthy when it tells you what happened and sends you to the provider's own domain to look, instead of to a login form on some other site. Check the part after the @: github.com is right, while github.com.security-alerts.net would not be. Then go to the site yourself and confirm the event is really listed there."
+  },
+  {
+    id: 3,
+    channel: "SMS",
+    from: "+971 50 447 1182",
+    addr: "",
+    subject: "",
+    sms: true,
+    body: [
+      "DHL: your parcel AE-8842117 is on hold. A customs fee of AED 3.50 is due. Pay and reschedule here: dhl-ae-delivery.top/track"
+    ],
+    verdict: "phishing",
+    tells: ["Ordinary mobile number, not a courier shortcode", "Tiny fee, big urgency", "Domain is not dhl.com", "Payment link in a text"],
+    explanation: "Courier smishing almost always asks for a small customs or redelivery fee, because a few dirhams feels harmless while the card details you type are worth far more. DHL and Aramex do not collect fees through links sent from random mobile numbers or from domains like dhl-ae-delivery.top. Track a parcel only in the courier's app, or by typing the courier's address yourself."
+  },
+  {
+    id: 4,
+    channel: "Email",
+    from: "Dr Vinod Kumar Shukla",
+    addr: "vinod.shukla.itec@gmail.com",
+    subject: "ITEC 225 - final exam marks (confidential)",
+    body: [
+      "Dear student,",
+      "Please find attached the final marks sheet for ITEC 225. Open it and confirm your grade before I send it to the registrar.",
+      "Do not share this file with anyone else."
+    ],
+    attach: "ITEC225_Marks_Final.xlsx.exe",
+    verdict: "phishing",
+    tells: ["Instructor writing from a Gmail address", "Marks you were never told were ready", "Double extension: .xlsx.exe", "Secrecy request"],
+    explanation: "Windows hides known file extensions by default, so ITEC225_Marks_Final.xlsx.exe can display as a spreadsheet while the real file type, the last one, is .exe: a program that runs on your machine. Faculty email comes from the university domain, and results are never released as an attachment you have to confirm. If a message like this arrives, ask the instructor in person or check the official portal, and never open the file."
+  },
+  {
+    id: 5,
+    channel: "Email",
+    from: "Coursera",
+    addr: "no-reply@coursera.org",
+    subject: "Your certificate is ready",
+    body: [
+      "Hi Khaled,",
+      "Your certificate for Introduction to Cyber Security is ready. You can view it, download it, or add it to your LinkedIn profile from your account.",
+      "Well done on finishing the course."
+    ],
+    link: { label: "View certificate", url: "https://www.coursera.org/account/accomplishments" },
+    verdict: "legit",
+    tells: ["Domain matches the service", "Asks for no password or payment", "Link goes to the site's own account page", "You were expecting the course"],
+    explanation: "Not every unexpected email is an attack. This one stays on coursera.org, asks you for nothing, and refers to something you actually did. The test is the same every time: read the domain after the @, then ask what the message wants from you. A certificate that simply sits in your account wants nothing."
+  },
+  {
+    id: 6,
+    channel: "Email",
+    from: "HR Department",
+    addr: "hr.payroll@amityuniversity-hr.com",
+    subject: "Salary bank details update - action needed today",
+    body: [
+      "Dear Employee,",
+      "Our payroll system has migrated to a new platform. To make sure your December salary is not delayed, confirm your IBAN and Emirates ID number using the secure form below before 5 PM today.",
+      "Thank you for your cooperation."
+    ],
+    link: { label: "Open the secure form", url: "https://forms.amityuniversity-hr.com/payroll" },
+    verdict: "phishing",
+    tells: ["Lookalike domain with -hr added", "Deadline tied to your salary", "Asks for IBAN and Emirates ID", "Generic greeting", "Form hosted outside the university"],
+    explanation: "Re-confirming bank details is the core move in payroll-diversion fraud: once the attacker holds your IBAN, the salary can be redirected, and the Emirates ID copy makes the fake account easy to open. HR already has your bank details and does not collect them again through an emailed form. If a payroll change is real, it is announced on the intranet, and you can confirm it by calling HR on a number you already have, never one printed in the message."
+  },
+  {
+    id: 7,
+    channel: "Email",
+    from: "Microsoft 365",
+    addr: "security@micros0ft-alerts.com",
+    subject: "Your password expires today",
+    body: [
+      "Your Microsoft 365 password will expire today.",
+      "To keep your current password, confirm it below. If you do not confirm, you will be signed out of your account and your mailbox will be unavailable.",
+      "This is an automated message. Please do not reply."
+    ],
+    link: { label: "Keep my current password", url: "https://micros0ft-alerts.com/owa/auth" },
+    verdict: "phishing",
+    tells: ["micros0ft: a zero, not an o", "Asks you to type your current password", "Loss of access today", "No reply address"],
+    explanation: "No provider ever asks you to confirm your existing password: the only password a real reset page wants is a new one you have just chosen on its own domain. Read the domain letter by letter, because micros0ft with a zero is a different company entirely. If a password notice worries you, open office.com by typing the address yourself and look at your account there."
+  },
+  {
+    id: 8,
+    channel: "Email",
+    from: "Amazon.ae",
+    addr: "auto-confirm@amazon.ae",
+    subject: "Your Amazon.ae order has been dispatched",
+    body: [
+      "Hello Khaled,",
+      "Your order 171-8842117-2231044 has been dispatched and is expected to arrive on 19 December.",
+      "You can follow the parcel from Your Orders at any time."
+    ],
+    link: { label: "Track your parcel", url: "https://www.amazon.ae/gp/css/order-history" },
+    verdict: "legit",
+    tells: ["Domain is exactly amazon.ae", "No payment or password requested", "Order number you can check yourself", "No urgency"],
+    explanation: "Order confirmations are a normal pattern, and this one stays on amazon.ae and asks for nothing. The version to watch for is the copy that says your account is on hold and asks you to confirm payment details, sent from something like amazon.ae.account-verify.com. Same logo, same colours, different domain, and that difference is the whole attack."
+  },
+  {
+    id: 9,
+    channel: "SMS",
+    from: "+234 802 771 4390",
+    addr: "",
+    subject: "",
+    sms: true,
+    body: [
+      "Hello, I am Sandra from TalentHub Recruitment. We saw your profile and think you are a good fit. Remote data-entry role, AED 8,000 per week, 2 hours a day, no experience needed. Reply YES and our agent will send your onboarding link."
+    ],
+    verdict: "phishing",
+    tells: ["Unsolicited approach on WhatsApp", "Pay far above the market for the hours", "No experience needed", "Asks you to reply to start", "No named employer"],
+    explanation: "Job scams front-load an unrealistic salary to create excitement, then ask for a registration, training or equipment fee, or for your bank details to set up salary. AED 8,000 a week for two hours a day is the tell on its own. A real recruiter names the employer, sends a written job description, and interviews you before money is mentioned at all."
+  },
+  {
+    id: 10,
+    channel: "Email",
+    from: "Amity University Dubai - Library",
+    addr: "library@amityuniversity.ae",
+    subject: "Extended library hours during exams (4-22 January)",
+    body: [
+      "Dear students,",
+      "The library will stay open until 11 PM from 4 to 22 January to support exam preparation. Group study rooms can be booked at the front desk or through the library portal.",
+      "Good luck with your exams."
+    ],
+    link: { label: "Library portal", url: "https://amityuniversity.ae/library" },
+    verdict: "legit",
+    tells: ["Domain is the university's real one", "Information only, no action demanded", "No login through the email", "No deadline pressure"],
+    explanation: "This is what a normal institutional email looks like: the correct domain, useful information, and nothing demanded from you. Compare it with message 1, which came from the same institution, on a different domain, with a demand attached. A generic greeting alone is not proof of anything, because real mass mailings use them too; the domain and the request are what decide."
+  }
+];
+
+/* Display order: mixes phishing and legitimate so the pattern is not guessable. */
+const ORDER = [1, 2, 3, 5, 4, 6, 8, 7, 10, 9];
+
+const state = { step: 0, score: 0, answers: [] };
+const app = document.getElementById("app");
+const bar = document.getElementById("bar");
+const counter = document.getElementById("counter");
+const running = document.getElementById("running");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+function byId(id) {
+  return ITEMS.filter(function (item) { return item.id === id; })[0];
+}
+
+function currentItem() {
+  return byId(ORDER[state.step]);
+}
+
+function updateProgress() {
+  const done = state.step;
+  bar.style.width = Math.round((done / ORDER.length) * 100) + "%";
+  counter.textContent = done < ORDER.length
+    ? "Message " + (done + 1) + " of " + ORDER.length
+    : "Finished";
+  running.textContent = "Score " + state.score;
+}
+
+function paperclip() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "#6b7280");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M21 11.5 12.5 20a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7");
+  svg.appendChild(path);
+  return svg;
+}
+
+function renderItem() {
+  const item = currentItem();
+  app.textContent = "";
+  const card = el("div", "card");
+
+  const chan = el("div", "channel");
+  chan.appendChild(el("span", "dot"));
+  chan.appendChild(el("span", null, item.sms ? "Incoming text message" : "Incoming email"));
+  card.appendChild(chan);
+
+  if (item.sms) {
+    const sms = el("div", "sms");
+    sms.appendChild(el("p", "senderline", "From " + item.from));
+    const bubble = el("div", "bubble");
+    item.body.forEach(function (line) { bubble.appendChild(el("p", null, line)); });
+    sms.appendChild(bubble);
+    card.appendChild(sms);
+  } else {
+    const hdr = el("div", "hdr");
+    const fromRow = el("p", "row");
+    fromRow.appendChild(el("b", null, "From"));
+    fromRow.appendChild(el("span", null, item.from + " <" + item.addr + ">"));
+    hdr.appendChild(fromRow);
+    const subjRow = el("p", "row");
+    subjRow.appendChild(el("b", null, "Subject"));
+    subjRow.appendChild(el("span", "subj", item.subject));
+    hdr.appendChild(subjRow);
+    card.appendChild(hdr);
+
+    const body = el("div", "body");
+    item.body.forEach(function (line) { body.appendChild(el("p", null, line)); });
+    if (item.link) {
+      const box = el("div", "linkbox");
+      box.appendChild(el("em", null, item.link.label));
+      box.appendChild(document.createTextNode(item.link.url));
+      body.appendChild(box);
+    }
+    if (item.attach) {
+      const att = el("div", "att");
+      att.appendChild(paperclip());
+      att.appendChild(el("span", null, item.attach));
+      body.appendChild(att);
+    }
+    card.appendChild(body);
+  }
+
+  const actions = el("div", "actions");
+  const phish = el("button", "btn phish", "Phishing");
+  const legit = el("button", "btn legit", "Legitimate");
+  phish.type = "button";
+  legit.type = "button";
+  phish.addEventListener("click", function () { answer("phishing"); });
+  legit.addEventListener("click", function () { answer("legit"); });
+  actions.appendChild(phish);
+  actions.appendChild(legit);
+  card.appendChild(actions);
+
+  app.appendChild(card);
+  updateProgress();
+}
+
+function answer(choice) {
+  const item = currentItem();
+  const correct = choice === item.verdict;
+  if (correct) state.score += 1;
+  state.answers.push({ id: item.id, choice: choice, correct: correct });
+
+  const buttons = app.querySelectorAll(".actions .btn");
+  buttons.forEach(function (button) { button.disabled = true; });
+  const actions = app.querySelector(".actions");
+  if (actions) actions.remove();
+
+  const fb = el("div", "feedback " + (correct ? "good" : "bad"));
+
+  const title = el("p", "fb-title");
+  title.appendChild(el("span", null, correct ? "\u2713" : "\u2715"));
+  title.appendChild(el("span", null, correct ? "Correct" : "Not quite"));
+  fb.appendChild(title);
+
+  fb.appendChild(el("p", "fb-verdict",
+    "This one is " + (item.verdict === "phishing" ? "phishing." : "legitimate.")));
+
+  const tells = el("ul", "tells");
+  item.tells.forEach(function (tell) { tells.appendChild(el("li", null, tell)); });
+  fb.appendChild(tells);
+
+  fb.appendChild(el("p", "exp", item.explanation));
+
+  const next = el("button", "btn primary", state.step === ORDER.length - 1 ? "See my score" : "Next message");
+  next.type = "button";
+  next.style.marginTop = "16px";
+  next.addEventListener("click", function () {
+    state.step += 1;
+    if (state.step < ORDER.length) {
+      renderItem();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      renderResult();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+  fb.appendChild(next);
+
+  app.querySelector(".card").appendChild(fb);
+  updateProgress();
+  next.focus();
+}
+
+function tier(score) {
+  if (score === 10) return {
+    label: "Perfect",
+    takeaway: "You caught all ten. You are reading domains and requests, not logos and colours, and that is exactly the habit that stops a real attack."
+  };
+  if (score >= 8) return {
+    label: "Strong",
+    takeaway: "You would stop most of what lands in a real inbox. Read every link address once more before you click, especially on a phone where the domain is easy to miss."
+  };
+  if (score >= 6) return {
+    label: "Getting there",
+    takeaway: "You spot the obvious ones. The misses are usually the messages that arrive when you are busy, so slow down on anything that mentions money, marks, parcels or your password."
+  };
+  if (score >= 4) return {
+    label: "Risky",
+    takeaway: "Half of these would have worked on you. Start with one habit: find the domain after the @, and read the link address, before you do anything else with a message."
+  };
+  return {
+    label: "Dangerous",
+    takeaway: "Most of these would have worked. That is not a character flaw, it is how the messages are designed. The single habit to build: no password, payment or file ever goes into a message you did not start yourself."
+  };
+}
+
+function missedLine(item, choice) {
+  const tell = item.tells[0].toLowerCase();
+  if (item.verdict === "phishing") {
+    return "You marked this legitimate. It is phishing: " + tell + ".";
+  }
+  return "You marked this phishing. It is real: " + tell + ".";
+}
+
+function renderResult() {
+  app.textContent = "";
+  const card = el("div", "card");
+  const result = el("div", "result");
+  const t = tier(state.score);
+
+  result.appendChild(el("p", "verdict-label", t.label));
+  const score = el("p", "score");
+  score.appendChild(document.createTextNode(String(state.score)));
+  score.appendChild(el("small", null, " / " + ORDER.length));
+  result.appendChild(score);
+  result.appendChild(el("p", "takeaway", t.takeaway));
+  card.appendChild(result);
+
+  const missed = state.answers.filter(function (a) { return !a.correct; });
+  if (missed.length) {
+    const box = el("div", "missed");
+    box.appendChild(el("h2", null, "What you missed"));
+    const list = el("ul");
+    missed.forEach(function (a) {
+      const item = byId(a.id);
+      const li = el("li");
+      li.appendChild(el("b", null, (item.sms ? "Text from " + item.from : item.subject)));
+      li.appendChild(el("span", null, missedLine(item, a.choice)));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    card.appendChild(box);
+  } else {
+    const allgood = el("div", "allgood");
+    allgood.textContent = "No misses to review. Try the same quiz in a month, when the habit has had time to become automatic.";
+    card.appendChild(allgood);
+  }
+
+  const again = el("button", "btn primary", "Start again");
+  again.type = "button";
+  again.style.margin = "0";
+  again.addEventListener("click", function () {
+    state.step = 0;
+    state.score = 0;
+    state.answers = [];
+    renderItem();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  const pad = el("div");
+  pad.style.padding = "0 18px 18px";
+  pad.appendChild(again);
+  card.appendChild(pad);
+
+  app.appendChild(card);
+  bar.style.width = "100%";
+  counter.textContent = "Finished";
+  running.textContent = "Score " + state.score;
+}
+
+renderItem();
+</script>
+</body>
+</html>
